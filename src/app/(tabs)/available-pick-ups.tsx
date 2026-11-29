@@ -140,9 +140,7 @@ export default function AvailablePickupsPage() {
                 key={task.encrypted_id}
                 locationName={task.location_name ?? 'Unknown Location'}
                 address={formatTaskAddress(task)}
-                timeRange={formatTimeRangeAny(task.start_time, task.end_time, {
-                  fallbackDateISO: task.pickup_date,
-                })}
+                timeRange={formatTimeRangeAny(task.start_time, task.end_time)}
                 onPress={() =>
                   router.push({
                     pathname: '/pickup-details/[id]',

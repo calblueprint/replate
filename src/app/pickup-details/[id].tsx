@@ -62,14 +62,12 @@ interface TaskDetails {
 
 function formatPickupWindow(task: TaskDetails): string {
   const dateStr = formatPickupDate(task.pickup_date, 'EEEE, MMM d');
-  const timeStr = formatTimeRangeAny(task.start_time, task.end_time, {
-    compactLower: true,
-  });
+  const timeStr = formatTimeRangeAny(task.start_time, task.end_time, true);
   return `${dateStr}: ${timeStr}`;
 }
 
 function formatClaimTime(endTime: string | null): string {
-  return formatTimeLabel(endTime, { compactLower: true }) ?? '';
+  return formatTimeLabel(endTime, true) ?? '';
 }
 
 export default function PickupDetails() {

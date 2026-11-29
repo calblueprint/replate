@@ -22,7 +22,6 @@ import { useAuth } from '@/utils/AuthContext';
 import {
   formatShortStatusDate,
   formatTimeRangeAny,
-  isTaskBeforeTodayPT,
   isTaskOverdue,
 } from '@/utils/dateHelpers';
 import { formatTaskAddress } from '@/utils/taskHelpers';
@@ -63,7 +62,7 @@ function formatStatusDate(
   task: Task & { derivedStatus?: TaskStatus },
 ): string | undefined {
   if (task.derivedStatus === 'overdue') {
-    return isTaskBeforeTodayPT(task.pickup_date)
+    return isTaskOverdue(task.pickup_date, null)
       ? formatShortStatusDate(task.pickup_date)
       : undefined;
   }
