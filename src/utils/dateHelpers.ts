@@ -1,70 +1,102 @@
-/** Parse a time string in any of the formats the backend returns into {h, m} */
-export function parseHMAny(ts: string): { h: number; m: number } | null {
-  const s = ts.trim();
-  // "YYYY-MM-DD HH:MM:SS UTC"
-  if (s.includes('UTC')) {
-    const d = new Date(s.replace(' ', 'T').replace(' UTC', 'Z'));
-    if (isNaN(d.getTime())) return null;
-    return { h: d.getHours(), m: d.getMinutes() };
-  }
-  // ISO "YYYY-MM-DDTHH:MM:SSZ"
-  if (s.includes('T')) {
-    const d = new Date(s);
-    if (isNaN(d.getTime())) return null;
-    return { h: d.getHours(), m: d.getMinutes() };
-  }
-  // "HH:MM" or "HH:MM:SS"
-  const m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
-  if (!m) return null;
-  return { h: Number(m[1]), m: Number(m[2]) };
+import { DateTime } from 'luxon';
+
+const PACIFIC_TIME_ZONE = 'America/Los_Angeles';
+
+function parsePacificDateTime(value: string): DateTime {
+  const trimmed = value.trim();
+  const iso = DateTime.fromISO(trimmed, { zone: PACIFIC_TIME_ZONE });
+  if (iso.isValid) return iso;
+
+  // TaskBlueprint serializes datetime columns (e.g. completed_at) as UTC SQL strings.
+  return DateTime.fromSQL(trimmed.replace(/ UTC$/, ''), {
+    zone: 'utc',
+  }).setZone(PACIFIC_TIME_ZONE);
 }
 
-/** Format hour + minute into 12-hour string (e.g. "1:00 PM") */
-export function fmt12(h: number, m: number): string {
-  const ap = h >= 12 ? 'PM' : 'AM';
-  const hr12 = h % 12 || 12;
-  return `${hr12}:${String(m).padStart(2, '0')} ${ap}`;
+function formatPacific(value: string, pattern: string): string | undefined {
+  const parsed = parsePacificDateTime(value);
+  return parsed.isValid ? parsed.toFormat(pattern) : undefined;
 }
 
-/** Format a time range from any backend time format (e.g. "1:00 PM - 4:00 PM") */
+function getWindowBoundary(
+  pickupDate: string | null,
+  timeStr: string | null,
+  fallbackToEndOfDay: boolean,
+): DateTime | null {
+  if (!pickupDate) return null;
+
+  const day = parsePacificDateTime(pickupDate);
+  if (!day.isValid) return null;
+
+  if (timeStr) {
+    const boundary = parsePacificDateTime(
+      `${pickupDate.trim()}T${timeStr.trim()}`,
+    );
+    if (boundary.isValid) return boundary;
+  }
+
+  return fallbackToEndOfDay ? day.endOf('day') : day.startOf('day');
+}
+
+/** Format a local Date as YYYY-MM-DD. */
+export function localISODate(date: Date): string {
+  return DateTime.fromJSDate(date).toISODate() ?? '';
+}
+
+/** Format a SQL YYYY-MM-DD pickup date in Pacific Time (default "Wed Oct 7"). */
+export function formatPickupDate(
+  dateStr: string,
+  pattern = 'EEE MMM d',
+): string {
+  return formatPacific(dateStr, pattern) ?? dateStr;
+}
+
+/** Format a SQL date or Rails UTC timestamp into M/D in Pacific Time. */
+export function formatShortStatusDate(dateStr: string): string | undefined {
+  return formatPacific(dateStr, 'M/d');
+}
+
+/** Format an "HH:mm" Pacific Time string into 12-hour display (e.g. "2:00 PM"). */
+export function formatTimeLabel(
+  timeStr: string | null,
+  compact = false,
+): string | null {
+  if (!timeStr) return null;
+
+  const parsed = DateTime.fromISO(timeStr.trim(), { zone: PACIFIC_TIME_ZONE });
+  if (!parsed.isValid) return null;
+
+  if (compact) {
+    return parsed.toFormat('h:mma').toLowerCase();
+  }
+  return parsed.toFormat('h:mm a');
+}
+
+/** Format start and end "HH:mm" Pacific Time strings into a range. */
 export function formatTimeRangeAny(
   startTime: string | null,
   endTime: string | null,
+  compact = false,
 ): string {
-  if (!startTime || !endTime) return 'Time TBD';
-  const s = parseHMAny(startTime);
-  const e = parseHMAny(endTime);
-  if (!s || !e) return 'Time TBD';
-  return `${fmt12(s.h, s.m)} - ${fmt12(e.h, e.m)}`;
+  const start = formatTimeLabel(startTime, compact);
+  const end = formatTimeLabel(endTime, compact);
+  return start && end ? `${start} - ${end}` : 'Time TBD';
 }
 
-/** Format a YYYY-MM-DD date string (e.g. "Mon Apr 20") */
-export function formatPickupDate(dateStr: string): string {
-  try {
-    const date = new Date(dateStr + 'T00:00:00');
-    const weekday = date.toLocaleDateString('en-US', { weekday: 'short' });
-    const month = date.toLocaleDateString('en-US', { month: 'short' });
-    const day = date.getDate();
-    return `${weekday} ${month} ${day}`;
-  } catch {
-    return dateStr;
-  }
+/** Return true once the task's date (or end time if provided) has passed in Pacific Time. */
+export function isTaskOverdue(
+  pickupDate: string,
+  endTime: string | null = null,
+): boolean {
+  const boundary = getWindowBoundary(pickupDate, endTime, true);
+  return boundary ? Date.now() > boundary.toMillis() : false;
 }
 
-/** Format two ISO times into a range (e.g. "9:00 am - 10:30 am") */
-export const fmtTimeRange = (startISO: string, endISO: string) => {
-  const s = new Date(startISO);
-  const e = new Date(endISO);
-  const to12h = (d: Date) =>
-    d
-      .toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-      .toLowerCase();
-  return `${to12h(s)} - ${to12h(e)}`;
-};
-
-/** Format a single ISO time to 12-hour format (e.g. "9:00 am") */
-export function fmtTime(iso: string) {
-  return new Date(iso)
-    .toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-    .toLowerCase();
+/** Return true once the task's pickup date/window has started in Pacific Time. */
+export function hasTaskWindowStarted(
+  pickupDate: string | null,
+  startTime: string | null,
+): boolean {
+  const boundary = getWindowBoundary(pickupDate, startTime, false);
+  return boundary ? Date.now() >= boundary.toMillis() : false;
 }
