@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import elementIcon from 'assets/elements.png';
 import { z } from 'zod';
@@ -74,6 +74,7 @@ function formatStatusDate(
 
 export default function MyTasksPage() {
   const router = useRouter();
+  const { refresh } = useLocalSearchParams<{ refresh?: string }>();
   const { driver } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -130,7 +131,7 @@ export default function MyTasksPage() {
   useFocusEffect(
     useCallback(() => {
       fetchTasks();
-    }, [fetchTasks]),
+    }, [fetchTasks, refresh]),
   );
 
   const handleRefresh = useCallback(() => {
@@ -226,7 +227,10 @@ export default function MyTasksPage() {
             { key: 'completed', label: 'History' },
           ]}
           activeKey={activeTab}
-          onChange={setActiveTab}
+          onChange={tab => {
+            setActiveTab(tab);
+            fetchTasks(true);
+          }}
         />
       </View>
 

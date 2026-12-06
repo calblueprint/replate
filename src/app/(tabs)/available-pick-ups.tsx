@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Image, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import elementIcon from 'assets/elements.png';
 import { z } from 'zod';
 import AvailableTaskCard from '@/components/AvailableTaskCard';
@@ -69,9 +69,11 @@ export default function AvailablePickupsPage() {
     [driver?.id],
   );
 
-  useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchTasks();
+    }, [fetchTasks]),
+  );
 
   const handleRefresh = useCallback(() => {
     setIsRefreshing(true);
