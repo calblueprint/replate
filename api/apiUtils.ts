@@ -1,12 +1,9 @@
-// API Utility for robust network handling
-// Provides timeout, retry logic, and Zod schema validation
-
 import type { z } from 'zod';
 
 export interface ApiOptions extends RequestInit {
-  timeout?: number; // in milliseconds
+  timeout?: number;
   retries?: number;
-  retryDelay?: number; // in milliseconds
+  retryDelay?: number;
   schema?: z.ZodType;
 }
 
@@ -22,27 +19,16 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Creates a fetch request with timeout support
- */
 async function fetchWithTimeout(
   url: string,
-  options: RequestInit & { timeout?: number },
+  { timeout = 30000, ...fetchOptions }: RequestInit & { timeout?: number },
 ): Promise<Response> {
-  const { timeout = 30000, ...fetchOptions } = options;
-
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   try {
-    const response = await fetch(url, {
-      ...fetchOptions,
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-    return response;
+    return await fetch(url, { ...fetchOptions, signal: controller.signal });
   } catch (error) {
-    clearTimeout(timeoutId);
     if (error instanceof Error && error.name === 'AbortError') {
       throw new ApiError(
         'Request timeout. Please check your connection and try again.',
@@ -51,34 +37,56 @@ async function fetchWithTimeout(
       );
     }
     throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
-/**
- * Delays execution for a specified amount of time
- */
-function delay(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+async function parseApiError(response: Response): Promise<ApiError> {
+  const text = await response.text().catch(() => '');
+  if (!text) {
+    return new ApiError(`Server error (${response.status})`, response.status);
+  }
+
+  try {
+    const data = JSON.parse(text) as {
+      errors?: string[];
+      error?: string;
+      message?: string;
+    };
+    const message =
+      data.errors?.join(', ') ||
+      data.error ||
+      data.message ||
+      `Request failed with status ${response.status}`;
+    return new ApiError(message, response.status, data.errors || []);
+  } catch {
+    return new ApiError(text, response.status);
+  }
 }
 
-/**
- * Determines if an error is retryable
- */
-function isRetryableError(error: unknown): boolean {
-  if (error instanceof ApiError) {
-    // Retry on network errors (status 0) and server errors (5xx)
-    return error.status === 0 || (error.status >= 500 && error.status < 600);
+function normalizeError(error: unknown): Error {
+  if (error instanceof TypeError && error.message.includes('fetch')) {
+    return new ApiError(
+      'Network error. Please check your connection and try again.',
+      0,
+    );
   }
-  if (error instanceof TypeError) {
-    // Network errors from fetch
-    return true;
-  }
-  return false;
+  return error instanceof Error
+    ? error
+    : new ApiError('Unknown error occurred');
 }
 
-/**
- * Main API function with timeout, retry, and Zod schema validation
- */
+function isRetryable(error: unknown, normalized: Error): boolean {
+  if (normalized instanceof ApiError) {
+    return (
+      normalized.status === 0 ||
+      (normalized.status >= 500 && normalized.status < 600)
+    );
+  }
+  return error instanceof TypeError;
+}
+
 export async function apiRequest<T = unknown>(
   url: string,
   options: ApiOptions = {},
@@ -91,104 +99,38 @@ export async function apiRequest<T = unknown>(
     ...fetchOptions
   } = options;
 
-  let lastError: Error | ApiError | null = null;
-  let attempt = 0;
-
-  while (attempt <= retries) {
+  for (let attempt = 0; ; attempt++) {
     try {
       const response = await fetchWithTimeout(url, {
         ...fetchOptions,
         timeout,
       });
+      if (!response.ok) throw await parseApiError(response);
 
-      // Handle non-OK responses
-      if (!response.ok) {
-        const responseClone = response.clone();
-        let errorData: { errors?: string[]; error?: string; message?: string };
+      if (response.status === 204) return undefined as T;
+      const text = await response.text();
+      if (!text) return undefined as T;
 
-        try {
-          errorData = await response.json();
-        } catch {
-          // JSON parsing failed, try text
-          try {
-            const text = await responseClone.text();
-            throw new ApiError(
-              text || `Server error (${response.status})`,
-              response.status,
-            );
-          } catch {
-            throw new ApiError(
-              `Server error (${response.status})`,
-              response.status,
-            );
-          }
-        }
+      const data: unknown = JSON.parse(text);
+      if (!schema) return data as T;
 
-        const errorMessage =
-          errorData.errors?.join(', ') ||
-          errorData.error ||
-          errorData.message ||
-          `Request failed with status ${response.status}`;
-
+      const result = schema.safeParse(data);
+      if (!result.success) {
         throw new ApiError(
-          errorMessage,
+          'Invalid response structure from server',
           response.status,
-          errorData.errors || [],
+          ['validation_failed'],
         );
       }
-
-      // Parse successful response. Endpoints that return 204 No Content (or
-      // any successful response with an empty body) have nothing to parse —
-      // calling response.json() on them throws SyntaxError, which then gets
-      // swallowed by callers' try/catch and silently looks like a network
-      // failure even though the request succeeded. Treat empty bodies as
-      // undefined and skip JSON parsing.
-      const contentLength = response.headers.get('content-length');
-      const hasEmptyBody = response.status === 204 || contentLength === '0';
-      const data: unknown = hasEmptyBody ? undefined : await response.json();
-
-      // Validate response structure with Zod if schema provided. Skip validation
-      // for empty-body responses — schemas assume a body exists, and a 204
-      // isn't a structural failure.
-      if (!hasEmptyBody && schema) {
-        const result = schema.safeParse(data);
-        if (!result.success) {
-          throw new ApiError(
-            'Invalid response structure from server',
-            response.status,
-            ['validation_failed'],
-          );
-        }
-        return result.data as T;
-      }
-
-      return data as T;
+      return result.data as T;
     } catch (error) {
-      lastError =
-        error instanceof ApiError || error instanceof Error
-          ? error
-          : new ApiError('Unknown error occurred');
-
-      // Check if error is retryable and we have retries left
-      if (isRetryableError(lastError) && attempt < retries) {
-        attempt++;
-        await delay(retryDelay * attempt); // Exponential backoff
-        continue;
+      const normalized = normalizeError(error);
+      if (attempt >= retries || !isRetryable(error, normalized)) {
+        throw normalized;
       }
-
-      // Not retryable or out of retries
-      break;
+      await new Promise(resolve =>
+        setTimeout(resolve, retryDelay * (attempt + 1)),
+      );
     }
   }
-
-  // Handle network errors with user-friendly message
-  if (lastError instanceof TypeError && lastError.message.includes('fetch')) {
-    throw new ApiError(
-      'Network error. Please check your connection and try again.',
-      0,
-    );
-  }
-
-  // Re-throw the last error
-  throw lastError;
 }

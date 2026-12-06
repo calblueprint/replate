@@ -189,6 +189,11 @@ export async function submitTaskMissed(encryptedTaskId: string) {
   });
 }
 
+const MIME_BY_EXT: Record<string, string> = {
+  png: 'image/png',
+  webp: 'image/webp',
+};
+
 export async function submitCompletionDetails(
   encryptedTaskId: string,
   data: {
@@ -199,51 +204,45 @@ export async function submitCompletionDetails(
     photoUri?: string | null;
   },
 ) {
-  const safeId = encodeURIComponent(encryptedTaskId);
-  const url = `${BASE_URL}/api/tasks/${safeId}/update_completion_details`;
+  const url = `${BASE_URL}/api/tasks/${encodeURIComponent(encryptedTaskId)}/update_completion_details`;
+  const task = {
+    total_pounds_entered: data.total_pounds_entered,
+    partner_id: data.partner_id,
+    description: data.description,
+    photo_description: data.photo_description,
+  };
 
-  if (data.photoUri) {
-    // Multipart: can't send a file as JSON. Use FormData and let fetch
-    // set the Content-Type with the correct boundary automatically.
-    const form = new FormData();
-    form.append('task[total_pounds_entered]', data.total_pounds_entered);
-    form.append('task[partner_id]', data.partner_id);
-    if (data.description) {
-      form.append('task[description]', data.description);
-    }
-    if (data.photo_description) {
-      form.append('task[photo_description]', data.photo_description);
-    }
-
-    // Infer filename + mime from the URI (expo-image-picker gives file://...)
-    const filename = data.photoUri.split('/').pop() || 'photo.jpg';
-    const extMatch = /\.(\w+)$/.exec(filename);
-    const ext = extMatch ? extMatch[1].toLowerCase() : 'jpg';
-    const mimeType = ext === 'png' ? 'image/png' : 'image/jpeg';
-
-    // React Native's FormData accepts a {uri, name, type} object as a file
-    // value, but TypeScript's DOM types only know about Blob | string. The
-    // double-cast is the standard RN workaround. fetch on RN serializes this
-    // shape into a real multipart file part at runtime.
-    form.append('task[photo]', {
-      uri: data.photoUri,
-      name: filename,
-      type: mimeType,
-    } as unknown as Blob);
-
+  if (!data.photoUri) {
     return apiRequest(url, {
       method: 'PATCH',
-      body: form,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ task }),
     });
   }
 
+  const form = new FormData();
+  for (const [key, value] of Object.entries(task)) {
+    if (value !== undefined) form.append(`task[${key}]`, value);
+  }
+
+  const filename = data.photoUri.split('/').pop() || 'photo.jpg';
+  const ext = filename.split('.').pop()?.toLowerCase() ?? '';
+  const photoResponse = await fetch(data.photoUri);
+  if (!photoResponse.ok) throw new Error('Could not read selected photo.');
+
+  const photoBytes = new Uint8Array(await photoResponse.arrayBuffer());
+  form.append('task[photo]', {
+    name: filename,
+    type: MIME_BY_EXT[ext] ?? 'image/jpeg',
+    bytes: async () => photoBytes,
+  } as unknown as Blob);
+
   return apiRequest(url, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      total_pounds_entered: data.total_pounds_entered,
-      partner_id: data.partner_id,
-      description: data.description,
-    }),
+    headers: { Accept: 'application/json' },
+    body: form,
   });
 }
