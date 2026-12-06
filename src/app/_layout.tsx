@@ -31,14 +31,7 @@ function StackLayout() {
   return (
     <AuthProvider>
       <ProfileProvider>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="onboarding" />
-          <Stack.Screen name="pickup-details" />
-          <Stack.Screen name="donation-details" />
-          <Stack.Screen name="landing" />
-          <Stack.Screen name="(tabs)" />
-        </Stack>
+        <Stack screenOptions={{ headerShown: false }} />
         <Toast />
       </ProfileProvider>
     </AuthProvider>
