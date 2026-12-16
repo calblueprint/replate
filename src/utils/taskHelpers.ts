@@ -15,9 +15,10 @@ const CITY_FALLBACKS: [string[], string][] = [
   [['San Jose'], 'San Jose, CA'],
 ];
 
-const AddressObjectSchema = z.object({
+export const AddressObjectSchema = z.object({
   number: z.string().trim().nullish(),
   street: z.string().trim().nullish(),
+  apt_number: z.string().trim().nullish(),
   city: z.string().trim().nullish(),
   state: z.string().trim().nullish(),
   zip: z.string().trim().nullish(),
