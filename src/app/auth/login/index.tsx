@@ -33,7 +33,7 @@ export default function LoginPage() {
       setIsLoading(true);
       const loginData: DriverLoginData = { email: email.trim(), password };
       await login(loginData, true);
-      router.replace('/(tabs)/my-tasks');
+      router.replace('/');
     } catch (error: unknown) {
       const parsed = parseLoginApiErrors(error);
       if (parsed.toast) {

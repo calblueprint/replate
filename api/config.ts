@@ -10,6 +10,7 @@ export { BASE_URL };
 // API endpoints
 export const API_ENDPOINTS = {
   LOGIN: '/api/drivers/login',
+  LOGOUT: '/api/drivers/logout',
   DRIVERS: '/api/drivers',
   REQUEST_PASSWORD_RESET: '/api/drivers/password',
   RESET_PASSWORD: '/api/drivers/password',
@@ -68,6 +69,14 @@ export const driverAPI = {
 
   login: (data: DriverLoginData): Promise<DriverResponse> =>
     driverJsonRequest<DriverResponse>(API_ENDPOINTS.LOGIN, 'POST', data),
+
+  logout: (): Promise<void> =>
+    apiRequest<void>(`${BASE_URL}${API_ENDPOINTS.LOGOUT}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+      timeout: 5000,
+      retries: 0,
+    }),
 
   requestPasswordReset: (email: string): Promise<{ message: string }> =>
     driverJsonRequest<{ message: string }>(

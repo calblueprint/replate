@@ -51,6 +51,7 @@ interface ProfileProviderProps {
 
 export function ProfileProvider({ children }: ProfileProviderProps) {
   const [profile, setProfileState] = useState<DriverProfile | null>(null);
+  const [fetchedDriverId, setFetchedDriverId] = useState<number | null>(null);
   // Start as true so index.tsx waits for the first profile fetch before routing.
   // clearProfile() sets this back to false when there's no authenticated driver.
   const [loading, setLoading] = useState(true);
@@ -59,6 +60,7 @@ export function ProfileProvider({ children }: ProfileProviderProps) {
 
   const setProfile = (newProfile: DriverProfile | null) => {
     setProfileState(newProfile);
+    setFetchedDriverId(newProfile?.id ?? null);
     setError(null);
   };
 
@@ -84,12 +86,14 @@ export function ProfileProvider({ children }: ProfileProviderProps) {
         err instanceof ApiUtilError ? err.message : 'Failed to load profile';
       setError(errorMessage);
     } finally {
+      setFetchedDriverId(driverId);
       setLoading(false);
     }
   };
 
   const clearProfile = () => {
     setProfileState(null);
+    setFetchedDriverId(null);
     setError(null);
     setLoading(false);
   };
@@ -104,7 +108,7 @@ export function ProfileProvider({ children }: ProfileProviderProps) {
 
   const value: ProfileContextType = {
     profile,
-    loading,
+    loading: loading || (driver != null && fetchedDriverId !== driver.id),
     error,
     setProfile,
     refreshProfile,
