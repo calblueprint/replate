@@ -8,6 +8,7 @@ import AuthScreenLayout from '@/components/AuthScreenLayout';
 import { authStyles } from '@/styles/authStyles';
 import { useAuth } from '@/utils/AuthContext';
 import { parseLoginApiErrors, showAuthErrorToast } from '@/utils/authErrors';
+import { useDelayedReplace } from '@/utils/useDelayedReplace';
 import { INPUT_LIMITS, validateEmail } from '@/utils/validation';
 import { DriverLoginData } from '~/api/config';
 
@@ -19,6 +20,7 @@ export default function LoginPage() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const { login } = useAuth();
+  const scheduleReplace = useDelayedReplace();
 
   const handleLogin = async () => {
     const emailErr = validateEmail(email);
@@ -31,11 +33,9 @@ export default function LoginPage() {
 
     try {
       setIsLoading(true);
-      const loginData: DriverLoginData = { email, password };
+      const loginData: DriverLoginData = { email: email.trim(), password };
       await login(loginData, true);
-      setTimeout(() => {
-        router.replace('/(tabs)/my-tasks');
-      }, 500);
+      scheduleReplace('/(tabs)/my-tasks', 500);
     } catch (error: unknown) {
       const parsed = parseLoginApiErrors(error);
       if (parsed.toast) {
@@ -89,7 +89,7 @@ export default function LoginPage() {
 
       <AuthButton
         label={isLoading ? 'Logging in...' : 'LOGIN'}
-        disabled={!email || !password || isLoading}
+        disabled={!email.trim() || !password || isLoading}
         onPress={handleLogin}
       />
 

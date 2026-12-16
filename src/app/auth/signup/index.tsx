@@ -11,6 +11,7 @@ import PasswordRequirements, {
 import { authStyles } from '@/styles/authStyles';
 import { useAuth } from '@/utils/AuthContext';
 import { parseSignupApiErrors, showAuthErrorToast } from '@/utils/authErrors';
+import { useDelayedReplace } from '@/utils/useDelayedReplace';
 import {
   INPUT_LIMITS,
   validateEmail,
@@ -47,15 +48,17 @@ export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const { signup } = useAuth();
+  const scheduleReplace = useDelayedReplace();
 
   const isSubmitDisabled =
-    !form.firstName ||
-    !form.lastName ||
-    !form.email ||
-    !form.phone ||
+    !form.firstName.trim() ||
+    !form.lastName.trim() ||
+    !form.email.trim() ||
+    !form.phone.trim() ||
     !form.password ||
     !form.confirmPassword ||
     !isPasswordValid(form.password) ||
+    form.password !== form.confirmPassword ||
     isLoading;
 
   const updateField = (field: FieldKey, value: string) => {
@@ -92,17 +95,15 @@ export default function SignupPage() {
     try {
       setIsLoading(true);
       const signupData: DriverSignupData = {
-        email: form.email,
+        email: form.email.trim(),
         password: form.password,
-        password_confirmation: form.password,
-        first_name: form.firstName,
-        last_name: form.lastName,
-        phone: form.phone,
+        password_confirmation: form.confirmPassword,
+        first_name: form.firstName.trim(),
+        last_name: form.lastName.trim(),
+        phone: form.phone.trim(),
       };
       await signup(signupData);
-      setTimeout(() => {
-        router.replace('/onboarding');
-      }, 500);
+      scheduleReplace('/onboarding', 500);
     } catch (error: unknown) {
       const parsed = parseSignupApiErrors(error);
       if (parsed.toast) {

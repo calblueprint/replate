@@ -23,6 +23,10 @@ import {
   hasTaskWindowStarted,
 } from '@/utils/dateHelpers';
 import { parseTaskPickupInfo } from '@/utils/taskHelpers';
+import {
+  isPartialDonationWeight,
+  validateDonationWeight,
+} from '@/utils/validation';
 import { ApiError } from '~/api/apiUtils';
 import {
   getPartners,
@@ -39,6 +43,7 @@ interface NpoOption {
 export default function DonationLayout() {
   const params = useLocalSearchParams<{ id?: string; location?: string }>();
   const [weight, setWeight] = useState('');
+  const [weightTouched, setWeightTouched] = useState(false);
   const [selectedNPO, setSelectedNPO] = useState('');
   const [notes, setNotes] = useState('');
   const [photoDescription, setPhotoDescription] = useState('');
@@ -49,7 +54,13 @@ export default function DonationLayout() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
   const [confirmMissedVisible, setConfirmMissedVisible] = useState(false);
-  const isFormValid = weight.trim().length > 0 && selectedNPO.trim().length > 0;
+  const weightValidationError = validateDonationWeight(weight);
+  const weightError =
+    weightTouched || !isPartialDonationWeight(weight)
+      ? weightValidationError
+      : null;
+  const isFormValid =
+    weightValidationError === null && selectedNPO.trim().length > 0;
   const canMarkMissed =
     !isFetching &&
     !isSubmitting &&
@@ -137,7 +148,7 @@ export default function DonationLayout() {
     setIsSubmitting(true);
     try {
       await submitCompletionDetails(params.id, {
-        total_pounds_entered: weight,
+        total_pounds_entered: weight.trim(),
         // TODO(CRIT-1): partner_id is kept required in UI but ignored on Rails until partner/recipient matching is designed.
         partner_id: selectedNPO,
         description: notes.trim() || undefined,
@@ -241,9 +252,11 @@ export default function DonationLayout() {
             <RequiredInput
               label="Enter Donation’s Weight (lbs)"
               value={weight}
-              keyboardType="numeric"
+              keyboardType="decimal-pad"
               placeholder="Enter weight in pounds"
-              onChangeText={text => setWeight(text.replace(/[^0-9.]/g, ''))}
+              onChangeText={setWeight}
+              onBlur={() => setWeightTouched(true)}
+              error={weightError}
               required
             />
 

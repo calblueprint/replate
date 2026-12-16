@@ -14,6 +14,7 @@ import {
   parseResetPasswordApiErrors,
   showAuthErrorToast,
 } from '@/utils/authErrors';
+import { useDelayedReplace } from '@/utils/useDelayedReplace';
 import { INPUT_LIMITS, validatePasswordMatch } from '@/utils/validation';
 import { driverAPI, PasswordResetData } from '~/api/config';
 
@@ -31,6 +32,7 @@ export default function ResetPasswordPage() {
     string | null
   >(null);
   const [tokenError, setTokenError] = useState<string | null>(null);
+  const scheduleReplace = useDelayedReplace();
 
   useEffect(() => {
     if (!reset_password_token) {
@@ -82,9 +84,7 @@ export default function ResetPasswordPage() {
         text2: 'Your password has been reset successfully.',
       });
 
-      setTimeout(() => {
-        router.replace('/auth/login');
-      }, 2000);
+      scheduleReplace('/auth/login', 2000);
     } catch (error) {
       const parsed = parseResetPasswordApiErrors(error);
       if (parsed.fieldErrors.token) {

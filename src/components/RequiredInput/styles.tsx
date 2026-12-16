@@ -53,6 +53,15 @@ export const styles = StyleSheet.create({
   focusBorder: {
     borderColor: colors.primaryGreen,
   },
+  errorBorder: {
+    borderColor: colors.missingRed,
+  },
+  errorText: {
+    color: colors.missingRed,
+    fontSize: 12,
+    fontFamily: 'Lato',
+    marginTop: 6,
+  },
   selectedItemContainer: {
     backgroundColor: colors.profileBg,
   },
