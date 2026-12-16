@@ -74,10 +74,6 @@ export const validateName = (name: string, fieldName: string): string | null =>
       .max(
         INPUT_LIMITS.NAME_MAX,
         `${fieldName} must be less than ${INPUT_LIMITS.NAME_MAX} characters`,
-      )
-      .regex(
-        /^[\p{L}\p{M}\s'\u2019-]+$/u,
-        `${fieldName} can only contain letters, spaces, hyphens, and apostrophes`,
       ),
     name,
   );
@@ -99,12 +95,6 @@ const weightSchema = z
 // Donation weight validation (positive decimal or whole number)
 export const validateDonationWeight = (weight: string): string | null =>
   runSchema(weightSchema, weight);
-
-// Allows intermediate typing states (empty, ".", "0.", "12.") without flashing errors mid-entry
-export const isPartialDonationWeight = (weight: string): boolean => {
-  const trimmed = weight.trim();
-  return trimmed === '' || /^(?:\d+(?:\.\d*)?|\.\d*)$/.test(trimmed);
-};
 
 // Phone validation with proper format checking
 export const validatePhone = (phone: string): string | null =>
