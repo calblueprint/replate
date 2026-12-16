@@ -101,11 +101,14 @@ export async function apiRequest<T = unknown>(
 ): Promise<T> {
   const {
     timeout = 30000,
-    retries = 2,
+    retries: retriesOverride,
     retryDelay = 1000,
     schema,
     ...fetchOptions
   } = options;
+  const isGet =
+    !fetchOptions.method || fetchOptions.method.toUpperCase() === 'GET';
+  const retries = retriesOverride ?? (isGet ? 2 : 0);
 
   for (let attempt = 0; ; attempt++) {
     try {

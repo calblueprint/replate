@@ -57,7 +57,6 @@ const driverJsonRequest = <T>(
     method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-    retries: 0,
   });
 
 // API functions
@@ -75,7 +74,6 @@ export const driverAPI = {
       method: 'DELETE',
       headers: { Accept: 'application/json' },
       timeout: 5000,
-      retries: 0,
     }),
 
   requestPasswordReset: (email: string): Promise<{ message: string }> =>
@@ -229,7 +227,6 @@ export async function submitCompletionDetails(
         Accept: 'application/json',
       },
       body: JSON.stringify({ task }),
-      retries: 0,
     });
   }
 
@@ -254,6 +251,5 @@ export async function submitCompletionDetails(
     method: 'PATCH',
     headers: { Accept: 'application/json' },
     body: form,
-    retries: 0,
   });
 }
