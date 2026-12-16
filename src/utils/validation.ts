@@ -82,19 +82,17 @@ export const validateName = (name: string, fieldName: string): string | null =>
     name,
   );
 
+const INVALID_WEIGHT_MSG = 'Please enter a valid positive weight (e.g. 12.5)';
+
 const weightSchema = z
   .string()
   .trim()
   .min(1, 'Weight is required')
-  .regex(
-    /^(?:\d+(?:\.\d+)?|\.\d+)$/,
-    'Please enter a valid positive weight (e.g. 12.5)',
-  )
   .transform(Number)
   .pipe(
     z
-      .number()
-      .finite('Please enter a valid positive weight (e.g. 12.5)')
+      .number({ error: INVALID_WEIGHT_MSG })
+      .finite(INVALID_WEIGHT_MSG)
       .positive('Weight must be greater than 0'),
   );
 
