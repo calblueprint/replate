@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/styles/colors';
 
 interface TaskNotificationProps {
@@ -13,6 +14,7 @@ export default function TaskNotification({
   message,
   onUndo,
 }: TaskNotificationProps) {
+  const insets = useSafeAreaInsets();
   const translateY = useRef(new Animated.Value(-60)).current;
   const opacity = useRef(new Animated.Value(0)).current;
 
@@ -51,7 +53,14 @@ export default function TaskNotification({
 
   return (
     <Animated.View
-      style={[styles.container, { transform: [{ translateY }], opacity }]}
+      style={[
+        styles.container,
+        {
+          top: Math.max(insets.top + 8, 20),
+          transform: [{ translateY }],
+          opacity,
+        },
+      ]}
     >
       <View style={styles.accentBar} />
       <Text style={styles.message}>{message}</Text>
@@ -67,7 +76,6 @@ export default function TaskNotification({
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    top: 51,
     left: 24,
     right: 24,
     height: 42,

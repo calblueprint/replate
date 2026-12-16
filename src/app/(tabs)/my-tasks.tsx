@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import elementIcon from 'assets/elements.png';
@@ -73,6 +74,7 @@ function formatStatusDate(
 }
 
 export default function MyTasksPage() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { refresh } = useLocalSearchParams<{ refresh?: string }>();
   const { driver } = useAuth();
@@ -188,10 +190,15 @@ export default function MyTasksPage() {
     [router],
   );
 
+  const headerStyle = [
+    styles.header,
+    { paddingTop: Math.max(insets.top + 8, 24) },
+  ];
+
   if (isLoading && tasks.length === 0) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <View style={headerStyle}>
           <Text style={styles.date}>{today}</Text>
           <Text style={styles.greeting}>
             Welcome Back, {driver?.first_name || ''}
@@ -209,7 +216,7 @@ export default function MyTasksPage() {
   return (
     <View style={styles.container}>
       {/* Fixed white header + tabs */}
-      <View style={styles.header}>
+      <View style={headerStyle}>
         <Text style={styles.date}>{today}</Text>
         <Text style={styles.greeting}>
           Welcome Back, {driver?.first_name || ''}
@@ -237,7 +244,10 @@ export default function MyTasksPage() {
       {/* Scrollable task list */}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 84, 108) },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}

@@ -6,8 +6,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.backgroundSecondary,
     paddingHorizontal: 16,
-    paddingTop: 65,
-    paddingBottom: 20,
     justifyContent: 'space-between',
   },
   header: {

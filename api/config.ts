@@ -200,7 +200,7 @@ export async function submitCompletionDetails(
     total_pounds_entered: string;
     partner_id: string;
     description?: string;
-    photo_description?: string;
+    partner_app_photo_description?: string;
     photoUri?: string | null;
   },
 ) {
@@ -209,7 +209,7 @@ export async function submitCompletionDetails(
     total_pounds_entered: data.total_pounds_entered,
     partner_id: data.partner_id,
     description: data.description,
-    photo_description: data.photo_description,
+    partner_app_photo_description: data.partner_app_photo_description,
   };
 
   if (!data.photoUri) {

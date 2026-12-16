@@ -12,7 +12,6 @@ export const styles = StyleSheet.create({
   /** WHITE HEADER (fixed) **/
   header: {
     backgroundColor: Colors.white,
-    paddingTop: 73,
     paddingBottom: 16,
     shadowColor: '#000',
     shadowOffset: {
@@ -32,7 +31,7 @@ export const styles = StyleSheet.create({
   /** SCROLLABLE CONTENT **/
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 32,
+    paddingBottom: 108,
   },
 
   /** SECTION TITLE **/

@@ -141,7 +141,7 @@ export default function DonationLayout() {
         // TODO(CRIT-1): partner_id is kept required in UI but ignored on Rails until partner/recipient matching is designed.
         partner_id: selectedNPO,
         description: notes.trim() || undefined,
-        photo_description: photoDescription.trim() || undefined,
+        partner_app_photo_description: photoDescription.trim() || undefined,
         photoUri,
       });
       Toast.show({ type: 'success', text1: 'Donation recorded!' });

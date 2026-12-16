@@ -7,7 +7,7 @@ export default [
   js.configs.recommended,
   ...tsEslint.configs.recommended,
   {
-    files: ['src/**/*.ts', 'src/**/*.tsx'],
+    files: ['src/**/*.ts', 'src/**/*.tsx', 'api/**/*.ts', 'api/**/*.tsx'],
     ignores: ['vendor/'],
     plugins: {
       prettier: eslintPluginPrettier,
