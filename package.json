@@ -65,7 +65,8 @@
     "metro-react-native-babel-transformer": "^0.77.0",
     "prettier": "^3.6.2",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.46.1"
+    "typescript-eslint": "^8.46.1",
+    "yarnhook": "^0.6.2"
   },
   "private": true
 }
