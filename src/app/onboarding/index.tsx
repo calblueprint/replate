@@ -2,6 +2,7 @@ import type { PartnerTuple } from '~/api/config';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import DropDownPicker from 'react-native-dropdown-picker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import colors from '@/styles/colors';
 import { styles } from '@/styles/pages/onboarding-styles';
@@ -13,6 +14,11 @@ import { getPartners, updateDriverPartner } from '~/api/config';
 export default function OnboardingFlow() {
   type PickerItem = { label: string; value: number };
 
+  const insets = useSafeAreaInsets();
+  const containerInsets = {
+    paddingTop: Math.max(insets.top + 20, 36),
+    paddingBottom: Math.max(insets.bottom + 16, 20),
+  };
   const { driver } = useAuth();
   const { refreshProfile } = useProfile();
   const [partners, setPartners] = useState<PartnerTuple[]>([]);
@@ -68,6 +74,7 @@ export default function OnboardingFlow() {
       <View
         style={[
           styles.container,
+          containerInsets,
           { justifyContent: 'center', alignItems: 'center' },
         ]}
       >
@@ -80,7 +87,7 @@ export default function OnboardingFlow() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, containerInsets]}>
       <View>
         <View style={styles.header}>
           <Text style={styles.welcomeTitle}>Welcome!</Text>

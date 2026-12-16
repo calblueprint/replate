@@ -19,8 +19,8 @@ export default function MyAccountPage() {
       try {
         const list = await getPartners();
         setPartners(list);
-      } catch (e) {
-        console.log('failed to load partners', e);
+      } catch {
+        // Partner list is optional here; falls back to '—'
       }
     })();
   }, []);

@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -71,6 +72,7 @@ function formatClaimTime(endTime: string | null): string {
 }
 
 export default function PickupDetails() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [task, setTask] = useState<TaskDetails | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -254,12 +256,19 @@ export default function PickupDetails() {
   const isMissed = task.status === 'failed';
   const isInProgress =
     !isCompleted && !isMissed && (isTaskAdded || !!task.driver_id);
+  const headerTop = Math.max(insets.top + 10, 24);
 
   return (
     <View style={styles.container}>
       {/* Header */}
-      <Animated.View entering={FadeInUp.duration(300)} style={styles.header}>
-        <Pressable style={styles.backButton} onPress={() => router.back()}>
+      <Animated.View
+        entering={FadeInUp.duration(300)}
+        style={[styles.header, { paddingTop: headerTop }]}
+      >
+        <Pressable
+          style={[styles.backButton, { top: headerTop - 2 }]}
+          onPress={() => router.back()}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.black} />
         </Pressable>
         <Text style={styles.headerTitle}>Pick-Up</Text>
@@ -289,6 +298,9 @@ export default function PickupDetails() {
       {/* Content */}
       <ScrollView
         style={styles.contentCard}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom + 96, 120),
+        }}
         showsVerticalScrollIndicator={false}
       >
         <Pressable
@@ -407,7 +419,12 @@ export default function PickupDetails() {
       </ScrollView>
 
       {/* Bottom button */}
-      <View style={styles.bottomContainer}>
+      <View
+        style={[
+          styles.bottomContainer,
+          { paddingBottom: Math.max(insets.bottom + 16, 24) },
+        ]}
+      >
         {isCompleted ? (
           <View style={[styles.progressButton, styles.completedStatusButton]}>
             <Ionicons

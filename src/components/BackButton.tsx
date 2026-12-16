@@ -40,9 +40,8 @@ export default function BackButton({ style, onPress }: BackButtonProps) {
             } else {
               router.replace('/landing');
             }
-          } catch (err) {
+          } catch {
             // If all else fails, just go to landing
-            console.log('Navigation error, going to landing:', err);
             router.replace('/landing');
           }
         }

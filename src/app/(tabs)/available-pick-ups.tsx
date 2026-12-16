@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Image, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import elementIcon from 'assets/elements.png';
 import { z } from 'zod';
@@ -31,6 +32,7 @@ interface ApiTask {
 }
 
 export default function AvailablePickupsPage() {
+  const insets = useSafeAreaInsets();
   const todayISO = localISODate(new Date());
   const [selectedDate, setSelectedDate] = useState(todayISO);
   const [tasks, setTasks] = useState<ApiTask[]>([]);
@@ -85,10 +87,15 @@ export default function AvailablePickupsPage() {
     [tasks, selectedDate],
   );
 
+  const headerStyle = [
+    styles.header,
+    { paddingTop: Math.max(insets.top + 16, 32) },
+  ];
+
   if (isLoading && tasks.length === 0) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <View style={headerStyle}>
           <Text style={styles.pageTitle}>Today's Available Tasks</Text>
         </View>
         <DayCarousel
@@ -104,7 +111,7 @@ export default function AvailablePickupsPage() {
   return (
     <View style={styles.container}>
       {/* Fixed white header */}
-      <View style={styles.header}>
+      <View style={headerStyle}>
         <Text style={styles.pageTitle}>Today's Available Tasks</Text>
       </View>
       <DayCarousel
@@ -116,7 +123,10 @@ export default function AvailablePickupsPage() {
       {/* Scrollable content */}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 84, 108) },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}

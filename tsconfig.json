@@ -17,6 +17,12 @@
     }
   },
   "extends": "expo/tsconfig.base",
-  "include": ["src/**/*.ts", "src/**/*.tsx", "./graphics.d.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "api/**/*.ts",
+    "api/**/*.tsx",
+    "./graphics.d.ts"
+  ],
   "exclude": ["node_modules", "vendor/"]
 }

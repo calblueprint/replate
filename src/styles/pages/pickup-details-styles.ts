@@ -53,7 +53,6 @@ export const styles = StyleSheet.create({
   /** HEADER **/
   header: {
     backgroundColor: Colors.white,
-    paddingTop: 50,
     paddingBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -67,7 +66,6 @@ export const styles = StyleSheet.create({
   backButton: {
     position: 'absolute',
     left: 20,
-    top: 54,
     padding: 4,
   },
   backArrow: {
@@ -87,7 +85,6 @@ export const styles = StyleSheet.create({
     marginTop: 0,
     paddingHorizontal: 19,
     paddingTop: 18,
-    paddingBottom: 120,
     flex: 1,
   },
 
@@ -263,7 +260,7 @@ export const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: 13,
     paddingVertical: 16,
-    paddingBottom: 40,
+    paddingBottom: 24,
     backgroundColor: Colors.white,
     ...Platform.select({
       ios: {

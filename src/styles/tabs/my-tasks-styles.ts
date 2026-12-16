@@ -10,7 +10,6 @@ const styles = StyleSheet.create({
   /** WHITE HEADER (fixed) **/
   header: {
     backgroundColor: Colors.white,
-    paddingTop: 56,
     paddingBottom: 0,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -51,7 +50,7 @@ const styles = StyleSheet.create({
   /** SCROLLABLE CONTENT **/
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 32,
+    paddingBottom: 108,
   },
 
   /** FILTER ROW **/
