@@ -14,7 +14,6 @@ import {
   parseResetPasswordApiErrors,
   showAuthErrorToast,
 } from '@/utils/authErrors';
-import { useDelayedReplace } from '@/utils/useDelayedReplace';
 import { INPUT_LIMITS, validatePasswordMatch } from '@/utils/validation';
 import { driverAPI, PasswordResetData } from '~/api/config';
 
@@ -26,13 +25,11 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [passwordReset, setPasswordReset] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmPasswordError, setConfirmPasswordError] = useState<
     string | null
   >(null);
   const [tokenError, setTokenError] = useState<string | null>(null);
-  const scheduleReplace = useDelayedReplace();
 
   useEffect(() => {
     if (!reset_password_token) {
@@ -77,14 +74,13 @@ export default function ResetPasswordPage() {
       };
 
       await driverAPI.resetPassword(resetData);
-      setPasswordReset(true);
       Toast.show({
         type: 'success',
         text1: 'Password reset',
         text2: 'Your password has been reset successfully.',
       });
 
-      scheduleReplace('/auth/login', 2000);
+      router.replace('/auth/login');
     } catch (error) {
       const parsed = parseResetPasswordApiErrors(error);
       if (parsed.fieldErrors.token) {
@@ -98,16 +94,6 @@ export default function ResetPasswordPage() {
       setIsLoading(false);
     }
   };
-
-  if (passwordReset) {
-    return (
-      <AuthScreenLayout
-        showBackButton={false}
-        title="Password Reset!"
-        subtitle="Your password has been reset successfully. Redirecting to login..."
-      />
-    );
-  }
 
   if (!reset_password_token || tokenError) {
     return (

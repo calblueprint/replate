@@ -11,7 +11,6 @@ import PasswordRequirements, {
 import { authStyles } from '@/styles/authStyles';
 import { useAuth } from '@/utils/AuthContext';
 import { parseSignupApiErrors, showAuthErrorToast } from '@/utils/authErrors';
-import { useDelayedReplace } from '@/utils/useDelayedReplace';
 import {
   INPUT_LIMITS,
   validateEmail,
@@ -48,7 +47,6 @@ export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const { signup } = useAuth();
-  const scheduleReplace = useDelayedReplace();
 
   const isSubmitDisabled =
     !form.firstName.trim() ||
@@ -103,7 +101,7 @@ export default function SignupPage() {
         phone: form.phone.trim(),
       };
       await signup(signupData);
-      scheduleReplace('/onboarding', 500);
+      router.replace('/onboarding');
     } catch (error: unknown) {
       const parsed = parseSignupApiErrors(error);
       if (parsed.toast) {
