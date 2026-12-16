@@ -50,18 +50,26 @@ async function parseApiError(response: Response): Promise<ApiError> {
 
   try {
     const data = JSON.parse(text) as {
-      errors?: string[];
+      errors?: string[] | string;
       error?: string;
       message?: string;
     };
+    const errors = Array.isArray(data.errors)
+      ? data.errors
+      : typeof data.errors === 'string' && data.errors.trim()
+        ? [data.errors]
+        : [];
     const message =
-      data.errors?.join(', ') ||
+      errors.join(', ') ||
       data.error ||
       data.message ||
       `Request failed with status ${response.status}`;
-    return new ApiError(message, response.status, data.errors || []);
+    return new ApiError(message, response.status, errors);
   } catch {
-    return new ApiError(text, response.status);
+    const fallback = text.trim().startsWith('<')
+      ? `Server error (${response.status})`
+      : text;
+    return new ApiError(fallback, response.status);
   }
 }
 

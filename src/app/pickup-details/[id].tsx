@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -79,9 +79,10 @@ export default function PickupDetails() {
   const [isLoading, setIsLoading] = useState(true);
   const [isTaskAdded, setIsTaskAdded] = useState(false);
   const [showDirections, setShowDirections] = useState(false);
+  const [reloadTrigger, setReloadTrigger] = useState(0);
   const { driver } = useAuth();
 
-  React.useEffect(() => {
+  useEffect(() => {
     let cancelled = false;
 
     (async () => {
@@ -139,7 +140,7 @@ export default function PickupDetails() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, reloadTrigger]);
 
   const handleClaim = useCallback(async () => {
     const driverId = driver?.id;
@@ -229,10 +230,7 @@ export default function PickupDetails() {
         <Text style={styles.errorMessage}>{err}</Text>
         <TouchableOpacity
           style={styles.retryButton}
-          onPress={() => {
-            setErr('');
-            setIsLoading(true);
-          }}
+          onPress={() => setReloadTrigger(n => n + 1)}
         >
           <Text style={styles.retryButtonText}>Retry</Text>
         </TouchableOpacity>

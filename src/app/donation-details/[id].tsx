@@ -23,10 +23,7 @@ import {
   hasTaskWindowStarted,
 } from '@/utils/dateHelpers';
 import { parseTaskPickupInfo } from '@/utils/taskHelpers';
-import {
-  isPartialDonationWeight,
-  validateDonationWeight,
-} from '@/utils/validation';
+import { validateDonationWeight } from '@/utils/validation';
 import { ApiError } from '~/api/apiUtils';
 import {
   getPartners,
@@ -55,10 +52,7 @@ export default function DonationLayout() {
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
   const [confirmMissedVisible, setConfirmMissedVisible] = useState(false);
   const weightValidationError = validateDonationWeight(weight);
-  const weightError =
-    weightTouched || !isPartialDonationWeight(weight)
-      ? weightValidationError
-      : null;
+  const weightError = weightTouched ? weightValidationError : null;
   const isFormValid =
     weightValidationError === null && selectedNPO.trim().length > 0;
   const canMarkMissed =
@@ -166,7 +160,6 @@ export default function DonationLayout() {
         text1: 'Could not save.',
         text2: getErrorMessage(e) || 'Please try again.',
       });
-      throw e;
     } finally {
       setIsSubmitting(false);
     }

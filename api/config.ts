@@ -220,6 +220,7 @@ export async function submitCompletionDetails(
         Accept: 'application/json',
       },
       body: JSON.stringify({ task }),
+      retries: 0,
     });
   }
 
@@ -244,5 +245,6 @@ export async function submitCompletionDetails(
     method: 'PATCH',
     headers: { Accept: 'application/json' },
     body: form,
+    retries: 0,
   });
 }
