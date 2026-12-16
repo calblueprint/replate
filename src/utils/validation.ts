@@ -74,13 +74,27 @@ export const validateName = (name: string, fieldName: string): string | null =>
       .max(
         INPUT_LIMITS.NAME_MAX,
         `${fieldName} must be less than ${INPUT_LIMITS.NAME_MAX} characters`,
-      )
-      .regex(
-        /^[a-zA-Z\s'-]+$/,
-        `${fieldName} can only contain letters, spaces, hyphens, and apostrophes`,
       ),
     name,
   );
+
+const INVALID_WEIGHT_MSG = 'Please enter a valid positive weight (e.g. 12.5)';
+
+const weightSchema = z
+  .string()
+  .trim()
+  .min(1, 'Weight is required')
+  .transform(Number)
+  .pipe(
+    z
+      .number({ error: INVALID_WEIGHT_MSG })
+      .finite(INVALID_WEIGHT_MSG)
+      .positive('Weight must be greater than 0'),
+  );
+
+// Donation weight validation (positive decimal or whole number)
+export const validateDonationWeight = (weight: string): string | null =>
+  runSchema(weightSchema, weight);
 
 // Phone validation with proper format checking
 export const validatePhone = (phone: string): string | null =>

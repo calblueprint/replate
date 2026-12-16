@@ -13,6 +13,7 @@ export default function MyAccountPage() {
   const { driver, logout } = useAuth();
   const { profile } = useProfile();
   const [partners, setPartners] = useState<PartnerTuple[]>([]);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -28,9 +29,15 @@ export default function MyAccountPage() {
   const partnerName =
     partners.find(([id]) => id === profile?.partner_id)?.[1] ?? '—';
 
-  const handleLogout = () => {
-    logout();
-    router.replace('/landing');
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      router.replace('/landing');
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   const getInitial = () => {
@@ -77,8 +84,14 @@ export default function MyAccountPage() {
           </View>
         </View>
 
-        <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-          <Text style={styles.logoutButtonText}>Logout</Text>
+        <TouchableOpacity
+          onPress={handleLogout}
+          disabled={isLoggingOut}
+          style={styles.logoutButton}
+        >
+          <Text style={styles.logoutButtonText}>
+            {isLoggingOut ? 'Logging out...' : 'Logout'}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -28,38 +28,55 @@ import {
   formatTimeLabel,
   formatTimeRangeAny,
 } from '@/utils/dateHelpers';
-import { formatFullTaskAddress } from '@/utils/taskHelpers';
+import {
+  AddressObjectSchema,
+  formatFullTaskAddress,
+} from '@/utils/taskHelpers';
 import { apiRequest } from '~/api/apiUtils';
 import { API_ENDPOINTS, BASE_URL, claimTask } from '~/api/config';
 
-const TaskDetailsSchema = z.object({ id: z.number() }).passthrough();
+const TaskDetailsSchema = z
+  .object({
+    id: z.number(),
+    encrypted_id: z.string().nullish(),
+    driver_id: z.union([z.number(), z.string()]).nullish(),
+    status: z.string().nullish(),
+    pickup_date: z.string().nullish(),
+    scheduled_date: z.string().nullish(),
+    start_time: z.string().nullish(),
+    activity_start_time: z.string().nullish(),
+    end_time: z.string().nullish(),
+    activity_end_time: z.string().nullish(),
+    location_name: z.string().nullish(),
+    address: AddressObjectSchema.nullish(),
+    building_access_instructions: z.string().nullish(),
+    location: z.object({ comments: z.string().nullish() }).nullish(),
+    contact_name: z.string().nullish(),
+    contact_phone: z.string().nullish(),
+    contact_email: z.string().nullish(),
+    tray_type: z.string().nullish(),
+    tray_count: z.number().nullish(),
+  })
+  .transform(raw => ({
+    id: raw.id,
+    encrypted_id: raw.encrypted_id ?? undefined,
+    driver_id: raw.driver_id ?? null,
+    status: raw.status ?? null,
+    pickup_date: raw.pickup_date ?? raw.scheduled_date ?? '',
+    start_time: raw.start_time ?? raw.activity_start_time ?? null,
+    end_time: raw.end_time ?? raw.activity_end_time ?? null,
+    location_name: raw.location_name ?? null,
+    address: raw.address ?? null,
+    building_access_instructions: raw.building_access_instructions ?? null,
+    location: raw.location ?? undefined,
+    contact_name: raw.contact_name ?? null,
+    contact_phone: raw.contact_phone ?? null,
+    contact_email: raw.contact_email ?? null,
+    tray_type: raw.tray_type ?? null,
+    tray_count: raw.tray_count ?? null,
+  }));
 
-interface TaskDetails {
-  id: number;
-  encrypted_id?: string;
-  driver_id?: number | null;
-  status?: string | null;
-  pickup_date: string;
-  start_time: string | null;
-  end_time: string | null;
-  location_name: string | null;
-  address?: {
-    number?: string | null;
-    street?: string | null;
-    apt_number?: string | null;
-    city?: string | null;
-    state?: string | null;
-    zip?: string | null;
-  } | null;
-  building_access_instructions?: string | null;
-  location?: { comments: string | null };
-  contact_name?: string | null;
-  contact_phone?: string | null;
-  contact_email?: string | null;
-  description?: string | null;
-  tray_type?: string | null;
-  tray_count?: number | null;
-}
+type TaskDetails = z.infer<typeof TaskDetailsSchema>;
 
 function formatPickupWindow(task: TaskDetails): string {
   const dateStr = formatPickupDate(task.pickup_date, 'EEEE, MMM d');
@@ -79,9 +96,10 @@ export default function PickupDetails() {
   const [isLoading, setIsLoading] = useState(true);
   const [isTaskAdded, setIsTaskAdded] = useState(false);
   const [showDirections, setShowDirections] = useState(false);
+  const [reloadTrigger, setReloadTrigger] = useState(0);
   const { driver } = useAuth();
 
-  React.useEffect(() => {
+  useEffect(() => {
     let cancelled = false;
 
     (async () => {
@@ -93,40 +111,10 @@ export default function PickupDetails() {
         const token = Array.isArray(id) ? id[0] : id;
         const url = `${BASE_URL}${API_ENDPOINTS.TASKS}/${encodeURIComponent(token ?? '')}`;
 
-        const data = await apiRequest<TaskDetails>(url, {
+        const taskData = await apiRequest<TaskDetails>(url, {
           method: 'GET',
           schema: TaskDetailsSchema,
         });
-
-        const raw = data as unknown as Record<string, unknown>;
-
-        const taskData: TaskDetails = {
-          id: raw.id as number,
-          encrypted_id: raw.encrypted_id as string | undefined,
-          driver_id: (raw.driver_id as number | null) ?? null,
-          status: (raw.status as string | null) ?? null,
-          pickup_date:
-            (raw.pickup_date as string) ?? (raw.scheduled_date as string) ?? '',
-          start_time:
-            (raw.start_time as string | null) ??
-            (raw.activity_start_time as string | null) ??
-            null,
-          end_time:
-            (raw.end_time as string | null) ??
-            (raw.activity_end_time as string | null) ??
-            null,
-          location_name: (raw.location_name as string | null) ?? null,
-          address: (raw.address as TaskDetails['address']) ?? null,
-          building_access_instructions:
-            (raw.building_access_instructions as string | null) ?? null,
-          description: (raw.description as string | null) ?? null,
-          contact_name: (raw.contact_name as string | null) ?? null,
-          contact_phone: (raw.contact_phone as string | null) ?? null,
-          contact_email: (raw.contact_email as string | null) ?? null,
-          tray_type: (raw.tray_type as string | null) ?? null,
-          tray_count: (raw.tray_count as number | null) ?? null,
-          location: (raw.location as TaskDetails['location']) ?? undefined,
-        };
 
         if (!cancelled) setTask(taskData);
       } catch {
@@ -139,7 +127,7 @@ export default function PickupDetails() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, reloadTrigger]);
 
   const handleClaim = useCallback(async () => {
     const driverId = driver?.id;
@@ -229,10 +217,7 @@ export default function PickupDetails() {
         <Text style={styles.errorMessage}>{err}</Text>
         <TouchableOpacity
           style={styles.retryButton}
-          onPress={() => {
-            setErr('');
-            setIsLoading(true);
-          }}
+          onPress={() => setReloadTrigger(n => n + 1)}
         >
           <Text style={styles.retryButtonText}>Retry</Text>
         </TouchableOpacity>

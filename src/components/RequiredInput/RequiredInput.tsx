@@ -20,6 +20,8 @@ interface RequiredInputProps {
   isPicker?: boolean;
   options?: { label: string; value: string }[];
   keyboardType?: KeyboardTypeOptions;
+  error?: string | null;
+  onBlur?: () => void;
 }
 
 export default function RequiredInput({
@@ -31,6 +33,8 @@ export default function RequiredInput({
   isPicker,
   options,
   keyboardType,
+  error,
+  onBlur,
 }: RequiredInputProps) {
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
@@ -58,6 +62,7 @@ export default function RequiredInput({
             styles.input,
             focused && styles.focusBorder,
             open && styles.dropdownInputOpen,
+            error && styles.errorBorder,
           ]}
           dropDownContainerStyle={styles.dropdownContainer}
           textStyle={styles.dropdownText}
@@ -77,10 +82,18 @@ export default function RequiredInput({
           value={value}
           onChangeText={onChangeText}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          style={[styles.input, focused && styles.focusBorder]}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
+          style={[
+            styles.input,
+            focused && styles.focusBorder,
+            error && styles.errorBorder,
+          ]}
         />
       )}
+      {error && <Text style={styles.errorText}>{error}</Text>}
     </View>
   );
 }

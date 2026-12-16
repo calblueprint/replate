@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import {
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -11,6 +14,7 @@ import { ProfileProvider } from '@/utils/ProfileContext';
 void SplashScreen.preventAutoHideAsync();
 
 function StackLayout() {
+  const insets = useSafeAreaInsets();
   const [fontsLoaded, fontError] = useFonts({
     Lato: require('~/assets/fonts/Lato/Lato-Regular.ttf'),
     LatoBold: require('~/assets/fonts/Lato/Lato-Bold.ttf'),
@@ -32,7 +36,7 @@ function StackLayout() {
     <AuthProvider>
       <ProfileProvider>
         <Stack screenOptions={{ headerShown: false }} />
-        <Toast />
+        <Toast topOffset={Math.max(insets.top + 8, 40)} />
       </ProfileProvider>
     </AuthProvider>
   );

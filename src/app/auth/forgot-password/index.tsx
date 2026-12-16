@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
     setIsLoading(true);
 
     try {
-      await driverAPI.requestPasswordReset(email);
+      await driverAPI.requestPasswordReset(email.trim());
       setEmailSent(true);
       Toast.show({
         type: 'success',

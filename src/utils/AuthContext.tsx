@@ -88,8 +88,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    setDriver(null);
-    await AsyncStorage.removeItem('driver');
+    try {
+      await driverAPI.logout();
+    } catch {
+      // Clear local session even if the server logout call fails
+    } finally {
+      setDriver(null);
+      await AsyncStorage.removeItem('driver');
+    }
   };
 
   return (

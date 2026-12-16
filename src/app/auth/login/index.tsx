@@ -31,11 +31,9 @@ export default function LoginPage() {
 
     try {
       setIsLoading(true);
-      const loginData: DriverLoginData = { email, password };
+      const loginData: DriverLoginData = { email: email.trim(), password };
       await login(loginData, true);
-      setTimeout(() => {
-        router.replace('/(tabs)/my-tasks');
-      }, 500);
+      router.replace('/');
     } catch (error: unknown) {
       const parsed = parseLoginApiErrors(error);
       if (parsed.toast) {
@@ -89,7 +87,7 @@ export default function LoginPage() {
 
       <AuthButton
         label={isLoading ? 'Logging in...' : 'LOGIN'}
-        disabled={!email || !password || isLoading}
+        disabled={!email.trim() || !password || isLoading}
         onPress={handleLogin}
       />
 

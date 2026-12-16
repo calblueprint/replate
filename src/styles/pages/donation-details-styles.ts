@@ -151,4 +151,35 @@ export const styles = StyleSheet.create({
     color: '#000',
     fontFamily: 'LatoBold',
   },
+  stateContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: colors.lightBg,
+  },
+  errorTitle: {
+    color: '#991b1b',
+    fontSize: 16,
+    marginBottom: 8,
+    fontFamily: 'LatoBold',
+  },
+  stateMessage: {
+    marginTop: 4,
+    marginBottom: 20,
+    color: colors.dateGray,
+    textAlign: 'center',
+    fontFamily: 'Lato',
+  },
+  retryButton: {
+    backgroundColor: colors.primaryGreen,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: colors.white,
+    fontSize: 16,
+    fontFamily: 'LatoBold',
+  },
 });
